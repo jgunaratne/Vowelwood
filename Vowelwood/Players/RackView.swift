@@ -55,26 +55,20 @@ struct RackView: View {
     } else {
       let isPicked = model.swapSelection?.contains(tile.id) == true && isCurrent
       let isSelected = model.selectedTile == tile.id || isPicked
-      Button {
-        withAnimation(.snappy(duration: 0.18)) { model.tapRackTile(tile.id, of: player) }
-      } label: {
-        TileView(tile: tile, size: tileSize, highlight: isSelected ? .selected : .none)
-      }
-      .buttonStyle(TilePressStyle())
-      .offset(y: isSelected ? -tileSize * 0.14 : 0)
-      .draggableTile(
-        tile, of: player, drag: drag, model: model,
-        isEnabled: model.canArrange(player) && model.swapSelection == nil && model.prompt == nil
-      )
-      .allowsHitTesting(model.canArrange(player))
-      .accessibilityAddTraits(isSelected ? .isSelected : [])
-      .transition(.scale(scale: 0.6).combined(with: .opacity))
+      // Not a Button: it would hold on to the touch, and the tile wouldn't follow the finger.
+      TileView(tile: tile, size: tileSize, highlight: isSelected ? .selected : .none)
+        .contentShape(.rect)
+        .onTapGesture {
+          withAnimation(.snappy(duration: 0.18)) { model.tapRackTile(tile.id, of: player) }
+        }
+        .offset(y: isSelected ? -tileSize * 0.14 : 0)
+        .draggableTile(
+          tile, of: player, drag: drag, model: model,
+          isEnabled: model.canArrange(player) && model.swapSelection == nil && model.prompt == nil
+        )
+        .allowsHitTesting(model.canArrange(player))
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .transition(.scale(scale: 0.6).combined(with: .opacity))
     }
-  }
-}
-
-private struct TilePressStyle: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label.scaleEffect(configuration.isPressed ? 0.95 : 1)
   }
 }
