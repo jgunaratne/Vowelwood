@@ -1,5 +1,4 @@
 import Foundation
-import SwiftUI
 import Testing
 import VowelwoodCore
 
@@ -127,29 +126,14 @@ struct GameModelTests {
     #expect(!model.canPlay)
   }
 
-  @Test func tilesCanRestOnTheTable() throws {
+  @Test func tilesGoBackToTheirPlaceInTheRack() throws {
     let model = makeModel("PAWEJUO")
-    let tile = model.rack(of: 0)[0]
-    model.putDown(tile.id, at: UnitPoint(x: 0.5, y: 0.2), of: 0)
-    #expect(model.rack(of: 0).count == 6)
-    #expect(model.loose.map(\.id) == [tile.id])
-
-    model.place(tile.id, on: Board.center)
-    #expect(model.loose.isEmpty)
+    let order = model.rack(of: 0)
+    try place("PA", on: model)
+    model.returnToRack(order.first { $0.letter == Letter("P") }!.id)
     #expect(model.pending.count == 1)
-
-    model.putDown(tile.id, at: .center, of: 0)
-    #expect(model.pending.isEmpty)
     model.recallAll()
-    #expect(model.rack(of: 0).count == 7)
-  }
-
-  @Test func waitingPlayerKeepsTilesOnTheTable() {
-    let model = makeModel("PAWEJUO")
-    model.putDown(model.rack(of: 1)[0].id, at: .top, of: 1)
-    model.putDown(model.rack(of: 0)[0].id, at: .bottom, of: 0)
-    model.confirmPass()
-    #expect(model.loose.map(\.player) == [1])
+    #expect(model.rack(of: 0) == order)
   }
 
   @Test func newPlayersChooseWhatToPlay() {

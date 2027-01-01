@@ -13,11 +13,9 @@ struct TableScreen: View {
       GeometryReader { geometry in
         TableLayout(size: geometry.size)
           .frame(width: geometry.size.width, height: geometry.size.height)
-          .overlay { LooseTiles(tableSize: geometry.size) }
           .overlay { PromptView() }
-          .overlay(alignment: .topLeading) { DraggedTile(tableWidth: geometry.size.width) }
+          .overlay(alignment: .topLeading) { DraggedTile() }
           .coordinateSpace(DragModel.space)
-          .onChange(of: geometry.size, initial: true) { drag.tableSize = geometry.size }
       }
       .background { TableBackground() }
       .toolbar { toolbar }

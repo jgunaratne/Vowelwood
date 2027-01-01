@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import SwiftUI
 import VowelwoodCore
 
 /// What the table shows and what players can do on it.
@@ -29,8 +28,6 @@ final class GameModel {
   private(set) var game: Game
   /// Tiles on the board that haven't been played yet.
   private(set) var pending: [Placement] = []
-  /// Tiles put down next to the board.
-  private(set) var loose: [LooseTile] = []
   private(set) var preview = Preview.none
   private(set) var selectedTile: Int?
   /// The tiles picked to swap, or nil when not swapping.
@@ -107,9 +104,9 @@ final class GameModel {
     canAct(player) || (usesTabletop && !game.isOver && prompt == nil)
   }
 
-  /// The player's rack without the tiles they've put on the board or the table.
+  /// The player's rack without the tiles they've put on the board.
   func rack(of player: Int) -> [Tile] {
-    let placed = Set(pending.map(\.tile.id) + loose.map(\.id))
+    let placed = Set(pending.map(\.tile.id))
     return game.players[player].rack.filter { !placed.contains($0.id) }
   }
 
@@ -117,6 +114,12 @@ final class GameModel {
 
   func pendingTile(at square: Square) -> Tile? {
     pending.first { $0.square == square }?.tile
+  }
+
+  /// The square a tile is on, or is about to be on once its letter is chosen.
+  func square(of id: Int) -> Square? {
+    if case .chooseLetter(id, let square) = prompt { return square }
+    return pending.first { $0.tile.id == id }?.square
   }
 
   func isFree(_ square: Square) -> Bool {
@@ -157,7 +160,6 @@ final class GameModel {
       }
       pending.append(Placement(square: square, tile: tile))
     }
-    loose.removeAll { $0.id == id }
     feedback.play(.place)
     updatePreview()
   }
@@ -167,7 +169,6 @@ final class GameModel {
       var tile = currentPlayer.rack.first(where: { $0.id == id })
     else { return }
     tile.letter = letter
-    loose.removeAll { $0.id == id }
     pending.append(Placement(square: square, tile: tile))
     prompt = nil
     feedback.play(.place)
@@ -181,30 +182,14 @@ final class GameModel {
   }
 
   func recallAll() {
-    guard hasTilesOut else { return }
+    guard !pending.isEmpty else { return }
     pending = []
-    loose.removeAll { $0.player == game.current }
     feedback.play(.lift)
     updatePreview()
   }
 
-  /// True if the current player has tiles on the board or the table to take back.
-  var hasTilesOut: Bool {
-    !pending.isEmpty || loose.contains { $0.player == game.current }
-  }
-
-  /// Leaves a tile on the table, wherever there's room.
-  func putDown(_ id: Int, at position: UnitPoint, of player: Int) {
-    guard canArrange(player), let tile = game.players[player].rack.first(where: { $0.id == id }) else {
-      return
-    }
-    takeUp(id)
-    loose.append(LooseTile(tile: tile, player: player, position: position))
-    feedback.play(.place)
-  }
-
-  private func takeUp(_ id: Int) {
-    loose.removeAll { $0.id == id }
+  /// Takes a tile off the board. A tile that's already in the rack stays where it is.
+  func returnToRack(_ id: Int) {
     if let index = pending.firstIndex(where: { $0.tile.id == id }) {
       pending.remove(at: index)
       updatePreview()
@@ -213,7 +198,7 @@ final class GameModel {
 
   /// Returns a tile to the rack or moves it within the rack.
   func dropInRack(_ id: Int, before target: Int?, of player: Int) {
-    takeUp(id)
+    returnToRack(id)
     game.moveTile(id, before: target, in: player)
     feedback.play(.lift)
     save()
@@ -236,7 +221,6 @@ final class GameModel {
   }
 
   private func place(_ hint: Hint) {
-    recallAll()
     pending = hint.placements
     hints.clear()
     feedback.play(.place)
@@ -301,7 +285,6 @@ final class GameModel {
     isBoardTurned = false
     sheet = nil
     game = Game(setup: setup)
-    loose = []
     clearTable()
     save()
   }
@@ -349,7 +332,6 @@ final class GameModel {
   }
 
   private func finishTurn() {
-    loose.removeAll { $0.player == game.turns.last?.player }
     clearTable()
     save()
     beginTurn()

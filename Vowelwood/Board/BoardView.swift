@@ -2,6 +2,9 @@ import SwiftUI
 import VowelwoodCore
 
 struct BoardView: View {
+  /// The size of a tile compared to its square.
+  static let tileScale: CGFloat = 0.93
+
   @Environment(GameModel.self) private var model
   @Environment(DragModel.self) private var drag
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -51,7 +54,7 @@ struct BoardView: View {
         if let tile = model.game.board.tiles[index] {
           let square = Square(index: index)
           TileView(
-            tile: tile, size: cell * 0.93, highlight: lastMove.contains(square) ? .lastMove : .none
+            tile: tile, size: cell * Self.tileScale, highlight: lastMove.contains(square) ? .lastMove : .none
           )
           .position(center(of: square, cell: cell))
           .transition(.scale(scale: 1.4).combined(with: .opacity))
@@ -61,7 +64,7 @@ struct BoardView: View {
       }
 
       ForEach(model.pending, id: \.tile.id) { placement in
-        TileView(tile: placement.tile, size: cell * 0.93, highlight: .pending)
+        TileView(tile: placement.tile, size: cell * Self.tileScale, highlight: .pending)
           .contentShape(.rect)
           .onTapGesture {
             withAnimation(.snappy(duration: 0.22)) { model.tapSquare(placement.square) }
@@ -86,7 +89,7 @@ struct BoardView: View {
   private func ghosts(cell: CGFloat) -> some View {
     ForEach(model.hints.current?.placements ?? [], id: \.square) { placement in
       if model.isFree(placement.square) {
-        TileView(tile: placement.tile, size: cell * 0.93)
+        TileView(tile: placement.tile, size: cell * Self.tileScale)
           .opacity(0.72)
           .overlay {
             RoundedRectangle(cornerRadius: cell * 0.16, style: .continuous)

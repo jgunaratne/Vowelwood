@@ -25,7 +25,6 @@ struct PlayerControls: View {
     }
     .dynamicTypeSize(...DynamicTypeSize.xLarge)
     .fixedSize()
-    .keepsTilesOff()
     .onChange(of: settings.showsHintButton) { model.hints.clear() }
   }
 
@@ -36,7 +35,7 @@ struct PlayerControls: View {
         model.shuffleRack(of: player)
       }
       icon(
-        "recall", "Take tiles back", "arrow.uturn.backward", isEnabled: canAct && model.hasTilesOut
+        "recall", "Take tiles back", "arrow.uturn.backward", isEnabled: canAct && !model.pending.isEmpty
       ) {
         model.recallAll()
       }

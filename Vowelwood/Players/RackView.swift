@@ -12,20 +12,20 @@ struct RackView: View {
   let player: Int
   let tileSize: CGFloat
 
-  private var gap: CGFloat { tileSize * 0.14 }
+  private var layout: RackLayout { RackLayout(tileSize: tileSize) }
   private var isCurrent: Bool { player == model.game.current }
   private var isHidden: Bool {
     model.prompt == .handOver || (model.usesTabletop && !isCurrent && settings.hidesWaitingRack)
   }
 
   var body: some View {
-    HStack(spacing: gap) {
+    HStack(spacing: layout.spacing) {
       ForEach(model.rack(of: player)) { tile in
         rackTile(tile)
       }
     }
     .frame(
-      width: (tileSize + gap) * CGFloat(Rules.rackSize) - gap, height: tileSize
+      width: layout.width, height: tileSize
     )
     .onGeometryChange(for: CGRect.self) {
       $0.frame(in: DragModel.space)

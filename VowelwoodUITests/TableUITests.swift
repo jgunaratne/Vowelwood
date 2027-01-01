@@ -171,18 +171,18 @@ final class TableUITests: XCTestCase {
   }
 
   @MainActor
-  func testTilesRestBesideTheBoard() {
+  func testMissedDropsGoBackToTheRack() {
     launch("-sample computer")
-    drag("P, 3 points", in: "rack-0", to: square(3, -1))
     let rack = app.descendants(matching: .any)["rack-0"].firstMatch
-    XCTAssertFalse(rack.buttons["P, 3 points"].exists)
-    snapshot("loose")
-    let loose = app.buttons["P, 3 points"].firstMatch
-    XCTAssertTrue(loose.exists)
-    loose.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
-      forDuration: 0.05, thenDragTo: square(7, 7), withVelocity: .slow,
-      thenHoldForDuration: 0.2)
-    expectText("H8, P, 3 points, not played yet")
+    // Just left of the board: lands on its edge.
+    drag("P, 3 points", in: "rack-0", to: square(-1, 7))
+    expectText("A8, P, 3 points, not played yet")
+    // From there to an empty part of the screen: back to the rack.
+    square(0, 7).press(
+      forDuration: 0.05, thenDragTo: square(7, -3), withVelocity: .slow, thenHoldForDuration: 0.2)
+    XCTAssertTrue(rack.buttons["P, 3 points"].waitForExistence(timeout: 3))
+    XCTAssertEqual(rack.buttons.count, 7)
+    snapshot("missed-drop")
   }
 
   @MainActor
