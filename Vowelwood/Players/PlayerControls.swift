@@ -25,6 +25,7 @@ struct PlayerControls: View {
     }
     .dynamicTypeSize(...DynamicTypeSize.xLarge)
     .fixedSize()
+    .keepsTilesOff()
     .onChange(of: settings.showsHintButton) { model.hints.clear() }
   }
 

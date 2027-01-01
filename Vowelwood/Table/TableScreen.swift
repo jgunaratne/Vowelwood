@@ -26,6 +26,8 @@ struct TableScreen: View {
       .navigationBarTitleDisplayMode(.inline)
     }
     .environment(drag)
+    // Racks are close to the edges. Without this, iOS holds back touches there to look for swipes.
+    .defersSystemGestures(on: .all)
     .sheet(item: $model.sheet) { SheetContent(sheet: $0) }
     .task { await model.runClock() }
     .onChange(of: scenePhase) {

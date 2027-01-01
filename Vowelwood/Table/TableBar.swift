@@ -25,6 +25,7 @@ struct TableBar: View {
     .foregroundStyle(.white)
     .dynamicTypeSize(...DynamicTypeSize.xLarge)
     .fixedSize()
+    .keepsTilesOff()
   }
 
   private var buttons: some View {

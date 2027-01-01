@@ -45,7 +45,7 @@ struct BoardView: View {
 
       ghosts(cell: cell)
 
-      HoverSquare(cell: cell)
+      HoverSquare(cell: cell).allowsHitTesting(false)
 
       ForEach(model.game.board.tiles.indices, id: \.self) { index in
         if let tile = model.game.board.tiles[index] {
@@ -67,7 +67,7 @@ struct BoardView: View {
             withAnimation(.snappy(duration: 0.22)) { model.tapSquare(placement.square) }
           }
           .draggableTile(
-            placement.tile, of: model.game.current, drag: drag, model: model, isEnabled: model.prompt == nil
+            placement.tile, of: model.game.current, isEnabled: model.prompt == nil
           )
           .position(center(of: placement.square, cell: cell))
           .transition(.scale(scale: 1.3).combined(with: .opacity))
@@ -137,12 +137,21 @@ private struct HoverSquare: View {
 
   var body: some View {
     if let square = drag.hoverSquare {
+      // The tile hides the square under it, so its row and column light up as well.
+      let middle = CGPoint(
+        x: (CGFloat(square.column) + 0.5) * cell, y: (CGFloat(square.row) + 0.5) * cell)
+      let length = cell * CGFloat(Board.size)
+      Theme.activeTile.opacity(0.22)
+        .frame(width: length, height: cell)
+        .position(x: length / 2, y: middle.y)
+      Theme.activeTile.opacity(0.22)
+        .frame(width: cell, height: length)
+        .position(x: middle.x, y: length / 2)
       RoundedRectangle(cornerRadius: cell * 0.16, style: .continuous)
         .fill(Theme.activeTile.opacity(0.45))
         .strokeBorder(Theme.activeTile, lineWidth: 2)
         .frame(width: cell, height: cell)
-        .position(
-          x: (CGFloat(square.column) + 0.5) * cell, y: (CGFloat(square.row) + 0.5) * cell)
+        .position(middle)
     }
   }
 }

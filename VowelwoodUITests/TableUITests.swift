@@ -22,13 +22,13 @@ final class TableUITests: XCTestCase {
     add(attachment)
   }
 
-  /// The middle of a square. Dragged tiles float above the finger by `lift`.
+  /// The middle of a square.
   @MainActor
-  private func square(_ column: Int, _ row: Int, lift: CGFloat = 0) -> XCUICoordinate {
+  private func square(_ column: Int, _ row: Int) -> XCUICoordinate {
     let board = app.descendants(matching: .any)["board"].firstMatch
     return board.coordinate(
       withNormalizedOffset: CGVector(dx: (Double(column) + 0.5) / 15, dy: (Double(row) + 0.5) / 15)
-    ).withOffset(CGVector(dx: 0, dy: lift))
+    )
   }
 
   @MainActor
@@ -50,16 +50,16 @@ final class TableUITests: XCTestCase {
   func testBothSidesOfTheTablePlay() {
     launch("-sample tabletop")
     snapshot("tabletop-start")
-    drag("P, 3 points", in: "rack-0", to: square(6, 7, lift: 34))
-    drag("A, 1 points", in: "rack-0", to: square(7, 7, lift: 34))
-    drag("W, 4 points", in: "rack-0", to: square(8, 7, lift: 34))
+    drag("P, 3 points", in: "rack-0", to: square(6, 7))
+    drag("A, 1 points", in: "rack-0", to: square(7, 7))
+    drag("W, 4 points", in: "rack-0", to: square(8, 7))
     expectText("PAW for 16 points")
     snapshot("tabletop-preview")
     app.buttons.matching(identifier: "play-0").firstMatch.tap()
 
-    drag("T, 1 points", in: "rack-1", to: square(7, 6, lift: -34))
-    drag("X, 8 points", in: "rack-1", to: square(7, 8, lift: -34))
-    drag("I, 1 points", in: "rack-1", to: square(7, 9, lift: -34))
+    drag("T, 1 points", in: "rack-1", to: square(7, 6))
+    drag("X, 8 points", in: "rack-1", to: square(7, 8))
+    drag("I, 1 points", in: "rack-1", to: square(7, 9))
     expectText("TAXI for 11 points")
     snapshot("tabletop-across")
     app.buttons.matching(identifier: "play-1").firstMatch.tap()
@@ -93,9 +93,9 @@ final class TableUITests: XCTestCase {
   @MainActor
   func testComputerAnswers() {
     launch("-sample computer")
-    drag("P, 3 points", in: "rack-0", to: square(6, 7, lift: 34))
-    drag("A, 1 points", in: "rack-0", to: square(7, 7, lift: 34))
-    drag("W, 4 points", in: "rack-0", to: square(8, 7, lift: 34))
+    drag("P, 3 points", in: "rack-0", to: square(6, 7))
+    drag("A, 1 points", in: "rack-0", to: square(7, 7))
+    drag("W, 4 points", in: "rack-0", to: square(8, 7))
     app.buttons.matching(identifier: "play-0").firstMatch.tap()
     let answer = app.descendants(matching: .any).matching(
       NSPredicate(format: "label BEGINSWITH 'Computer played'"))
@@ -106,11 +106,11 @@ final class TableUITests: XCTestCase {
   @MainActor
   func testBlankAsksForALetter() {
     launch("-sample blank")
-    drag("Blank tile", in: "rack-0", to: square(7, 7, lift: 34))
+    drag("Blank tile", in: "rack-0", to: square(7, 7))
     expectText("Choose a letter")
     snapshot("blank")
     app.buttons["Z"].firstMatch.tap()
-    drag("A, 1 points", in: "rack-0", to: square(8, 7, lift: 34))
+    drag("A, 1 points", in: "rack-0", to: square(8, 7))
     expectText("ZA for 2 points")
   }
 
@@ -164,23 +164,23 @@ final class TableUITests: XCTestCase {
     launch("-sample tabletop -hints NO -dictionary apple")
     XCTAssertTrue(app.buttons.matching(identifier: "pass-0").firstMatch.waitForExistence(timeout: 5))
     XCTAssertFalse(app.buttons.matching(identifier: "hint-0").firstMatch.exists)
-    drag("P, 3 points", in: "rack-0", to: square(6, 7, lift: 34))
-    drag("A, 1 points", in: "rack-0", to: square(7, 7, lift: 34))
-    drag("W, 4 points", in: "rack-0", to: square(8, 7, lift: 34))
+    drag("P, 3 points", in: "rack-0", to: square(6, 7))
+    drag("A, 1 points", in: "rack-0", to: square(7, 7))
+    drag("W, 4 points", in: "rack-0", to: square(8, 7))
     expectText("PAW for 16 points")
   }
 
   @MainActor
   func testTilesRestBesideTheBoard() {
     launch("-sample computer")
-    drag("P, 3 points", in: "rack-0", to: square(3, -2, lift: 34))
+    drag("P, 3 points", in: "rack-0", to: square(3, -1))
     let rack = app.descendants(matching: .any)["rack-0"].firstMatch
     XCTAssertFalse(rack.buttons["P, 3 points"].exists)
     snapshot("loose")
     let loose = app.buttons["P, 3 points"].firstMatch
     XCTAssertTrue(loose.exists)
     loose.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
-      forDuration: 0.05, thenDragTo: square(7, 7, lift: 34), withVelocity: .slow,
+      forDuration: 0.05, thenDragTo: square(7, 7), withVelocity: .slow,
       thenHoldForDuration: 0.2)
     expectText("H8, P, 3 points, not played yet")
   }
@@ -193,7 +193,7 @@ final class TableUITests: XCTestCase {
     Thread.sleep(forTimeInterval: 1)
     let tile = app.descendants(matching: .any)["rack-0"].firstMatch.buttons.firstMatch
     tile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
-      forDuration: 0.05, thenDragTo: square(14, 0, lift: -34), withVelocity: .slow,
+      forDuration: 0.05, thenDragTo: square(14, 0), withVelocity: .slow,
       thenHoldForDuration: 0.2)
     // The top right of a turned board is the left end of its last row.
     expectText("A15, ")

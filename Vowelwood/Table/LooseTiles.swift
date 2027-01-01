@@ -4,7 +4,6 @@ import VowelwoodCore
 /// Tiles that players have put down around the board.
 struct LooseTiles: View {
   @Environment(GameModel.self) private var model
-  @Environment(DragModel.self) private var drag
   @Environment(GameSettings.self) private var settings
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let tableSize: CGSize
@@ -21,8 +20,7 @@ struct LooseTiles: View {
         .contentShape(.rect)
         .onTapGesture { model.tapRackTile(loose.id, of: loose.player) }
         .draggableTile(
-          loose.tile, of: loose.player, drag: drag, model: model,
-          isEnabled: model.canArrange(loose.player) && model.prompt == nil
+          loose.tile, of: loose.player, isEnabled: model.canArrange(loose.player) && model.prompt == nil
         )
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .position(x: loose.position.x * tableSize.width, y: loose.position.y * tableSize.height)

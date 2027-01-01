@@ -63,7 +63,7 @@ struct RackView: View {
         }
         .offset(y: isSelected ? -tileSize * 0.14 : 0)
         .draggableTile(
-          tile, of: player, drag: drag, model: model,
+          tile, of: player,
           isEnabled: model.canArrange(player) && model.swapSelection == nil && model.prompt == nil
         )
         .allowsHitTesting(model.canArrange(player))
