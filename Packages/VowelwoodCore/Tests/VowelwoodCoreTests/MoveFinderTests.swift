@@ -43,7 +43,7 @@ struct MoveFinderTests {
   }
 
   @Test func usesBlanks() {
-    let moves = MoveFinder(words: words, vocabulary: .common).moves(on: Board(), rack: rack("QU?Z"))
+    let moves = MoveFinder(words: words, vocabulary: .everyday).moves(on: Board(), rack: rack("QU?Z"))
     #expect(moves.contains { $0.placements.compactMap { $0.tile.letter?.text }.joined() == "QUIZ" })
   }
 

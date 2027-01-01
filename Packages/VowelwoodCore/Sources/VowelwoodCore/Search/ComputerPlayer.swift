@@ -8,8 +8,8 @@ public enum Level: String, Codable, CaseIterable, Identifiable, Sendable {
 
   public var summary: String {
     switch self {
-    case .easy: "Short, everyday words. Good for learning."
-    case .medium: "Everyday words and decent scores."
+    case .easy: "Short, simple words. Good for learning."
+    case .medium: "Everyday words, and scores like a casual player."
     case .hard: "The whole dictionary, and the best play it can find."
     }
   }
@@ -32,7 +32,7 @@ public struct ComputerPlayer: Sendable {
   }
 
   public func action(on board: Board, rack: [Tile], bagCount: Int) -> ComputerAction {
-    let finder = MoveFinder(words: words, vocabulary: level == .hard ? .full : .common)
+    let finder = MoveFinder(words: words, vocabulary: vocabulary)
     let moves = finder.moves(on: board, rack: rack)
     if !moves.isEmpty {
       return .play(ranked(moves, rack: rack, bagCount: bagCount).map(\.placements))
@@ -43,25 +43,32 @@ public struct ComputerPlayer: Sendable {
     return .pass
   }
 
+  private var vocabulary: WordList.Vocabulary {
+    switch level {
+    case .easy: .basic
+    case .medium: .everyday
+    case .hard: .full
+    }
+  }
+
   private func ranked(_ moves: [Move], rack: [Tile], bagCount: Int) -> [Move] {
     switch level {
+    case .easy:
+      return ranked(moves, near: .random(in: 3...7), maxTiles: 4)
+    case .medium:
+      return ranked(moves, near: .random(in: 7...13), maxTiles: 5)
     case .hard:
       return moves.map { (move: $0, value: value($0, rack, bagCount)) }
         .sorted { $0.value > $1.value }
         .map(\.move)
-    case .medium:
-      return ranked(moves, near: 0.7)
-    case .easy:
-      let short = moves.filter { $0.placements.count <= 4 }
-      return ranked(short.isEmpty ? moves : short, near: 0.4)
     }
   }
 
-  /// The moves that score closest to a share of the best score come first.
-  private func ranked(_ moves: [Move], near share: Double) -> [Move] {
-    let best = moves.map(\.score).max() ?? 0
-    let target = Int(Double(best) * share)
-    return moves.shuffled().sorted { abs($0.score - target) < abs($1.score - target) }
+  /// Plays like a person: aims for an ordinary score, whatever else is possible.
+  private func ranked(_ moves: [Move], near target: Int, maxTiles: Int) -> [Move] {
+    let short = moves.filter { $0.placements.count <= maxTiles }
+    return (short.isEmpty ? moves : short).shuffled()
+      .sorted { abs($0.score - target) < abs($1.score - target) }
   }
 
   /// The score plus what the tiles left over are worth next turn.

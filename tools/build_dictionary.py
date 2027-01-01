@@ -7,12 +7,13 @@ of the root. Every other value is one edge:
   bits 0-4   letter (0 = A)
   bit  5     last edge of its group
   bit  6     a word ends here
-  bit  7     ...and it is a common word (used by Easy and Medium)
-  bit  8     ...and the computer must not play it
-  bits 9-31  index of the first edge of the next group, or 0
+  bit  7     ...and it is an everyday word (used by Medium and hints)
+  bit  8     ...and it is a basic word (used by Easy)
+  bit  9     ...and the computer must not play it
+  bits 10-31 index of the first edge of the next group, or 0
 
 Sources: tools/enable1.txt (ENABLE, public domain), a few newer short words,
-and tools/common.txt (SCOWL american-english) to mark common words.
+and two SCOWL lists: tools/basic.txt (sizes 10-20) and tools/everyday.txt (size 35).
 """
 import pathlib
 import re
@@ -43,7 +44,8 @@ def main():
     removed = (numerals | {w + "s" for w in numerals} | ABBREVIATIONS) & words
     words -= removed
     print("Left out:", " ".join(sorted(removed)))
-    common = set((HERE / "common.txt").read_text().split())
+    basic = set((HERE / "basic.txt").read_text().split())
+    everyday = basic | set((HERE / "everyday.txt").read_text().split())
     avoid = {a + b for a in AVOID_STEMS for b in AVOID_ENDINGS}
 
     root = {}
@@ -52,7 +54,8 @@ def main():
         for c in w[:-1]:
             node = node.setdefault(c, [0, {}])[1]
         entry = node.setdefault(w[-1], [0, {}])
-        entry[0] = 64 | (128 if w in common else 0) | (256 if w in avoid else 0)
+        entry[0] = 64 | (128 if w in everyday else 0)
+        entry[0] |= (256 if w in basic else 0) | (512 if w in avoid else 0)
 
     edges, seen = [0], {}
 
@@ -64,7 +67,7 @@ def main():
         if key not in seen:
             seen[key] = len(edges)
             for i, (c, flags, child) in enumerate(key):
-                edges.append(ord(c) - 97 | (32 if i == len(key) - 1 else 0) | flags | child << 9)
+                edges.append(ord(c) - 97 | (32 if i == len(key) - 1 else 0) | flags | child << 10)
         return seen[key]
 
     edges[0] = pack(root)
@@ -79,14 +82,14 @@ def main():
             w = prefix + chr(97 + (e & 31))
             if e & 64:
                 found.add(w)
-            walk(e >> 9, w)
+            walk(e >> 10, w)
             if e & 32:
                 break
             i += 1
 
     walk(edges[0], "")
     assert found == words
-    print(f"{len(words)} words ({len(words & common)} common), {OUT.stat().st_size // 1024} KB")
+    print(f"{len(words)} words ({len(words & everyday)} everyday, {len(words & basic)} basic), {OUT.stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":

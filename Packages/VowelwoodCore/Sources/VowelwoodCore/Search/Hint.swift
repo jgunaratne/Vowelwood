@@ -13,7 +13,7 @@ public enum HintFinder {
 
   /// Every play, best first: everyday words, or any word if there are none.
   public static func moves(on board: Board, rack: [Tile], words: WordList) -> [Move] {
-    for vocabulary in [WordList.Vocabulary.common, .full] {
+    for vocabulary in [WordList.Vocabulary.everyday, .full] {
       let moves = MoveFinder(words: words, vocabulary: vocabulary).moves(on: board, rack: rack)
       if !moves.isEmpty { return moves.sorted { $0.score > $1.score } }
     }

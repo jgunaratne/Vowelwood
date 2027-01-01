@@ -9,15 +9,20 @@ public final class WordList: Sendable {
     public var letter: UInt8 { UInt8(bits & 31) }
     public var isLast: Bool { bits & 32 != 0 }
     public var endsWord: Bool { bits & 64 != 0 }
-    public var endsCommonWord: Bool { bits & 128 != 0 }
-    public var endsAvoidedWord: Bool { bits & 256 != 0 }
+    public var endsEverydayWord: Bool { bits & 128 != 0 }
+    public var endsBasicWord: Bool { bits & 256 != 0 }
+    public var endsAvoidedWord: Bool { bits & 512 != 0 }
     /// Where the edges after this one start, or 0 if there are none.
-    public var next: Int { Int(bits >> 9) }
+    public var next: Int { Int(bits >> 10) }
   }
 
   /// Which words the computer may use.
   public enum Vocabulary: Sendable {
-    case common, full
+    /// Words that nearly everyone knows.
+    case basic
+    /// Words that most adults know.
+    case everyday
+    case full
   }
 
   public let root: Int
@@ -84,6 +89,10 @@ public final class WordList: Sendable {
 
   public func allows(_ edge: Edge, in vocabulary: Vocabulary) -> Bool {
     guard edge.endsWord, !edge.endsAvoidedWord else { return false }
-    return vocabulary == .full || edge.endsCommonWord
+    return switch vocabulary {
+    case .basic: edge.endsBasicWord
+    case .everyday: edge.endsEverydayWord
+    case .full: true
+    }
   }
 }
