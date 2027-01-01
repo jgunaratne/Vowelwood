@@ -22,6 +22,8 @@ final class DragModel {
   private(set) var angle = 0.0
   /// Where the tile was picked up, or where it's going once it's let go.
   private(set) var spot = Spot(center: .zero, size: 1, angle: 0)
+  /// False while a tile is only being touched. Letting go then counts as a tap.
+  private(set) var hasMoved = false
   /// The tile has been let go and is on its way to its spot.
   private(set) var isSettling = false
   /// The view whose tile is being dragged.
@@ -33,7 +35,10 @@ final class DragModel {
   /// A tile in the hand is a bit larger than in the rack.
   var liftedSize: CGFloat { (rackFrames[player]?.height ?? 46) * 1.2 }
 
-  func move(_ tile: Tile, of player: Int, from source: UUID, to point: CGPoint, model: GameModel) {
+  func move(
+    _ tile: Tile, of player: Int, from source: UUID, startedAt start: CGPoint, to point: CGPoint,
+    model: GameModel
+  ) {
     // The next tile doesn't have to wait until the last one has landed.
     if isSettling { cancel() }
     if self.source == nil {
@@ -47,6 +52,10 @@ final class DragModel {
     // Only one tile moves at a time, whatever other fingers do.
     guard self.source == source else { return }
     position = point
+    if !hasMoved {
+      hasMoved = hypot(point.x - start.x, point.y - start.y) > 4
+      guard hasMoved else { return }
+    }
 
     // Over the board, a tile turns the way it will lie there. Elsewhere it faces its player.
     let isTurned = gridFrame.contains(point) ? model.isBoardTurned : model.tilesFaceAway(from: player)
@@ -83,6 +92,7 @@ final class DragModel {
     source = nil
     tile = nil
     hoverSquare = nil
+    hasMoved = false
     isSettling = false
   }
 
@@ -107,23 +117,48 @@ final class DragModel {
 
   private func restingSpot(of tile: Tile, model: GameModel) -> Spot {
     if let square = model.square(of: tile.id) {
-      let cell = gridFrame.width / CGFloat(Board.size)
-      let last = Board.size - 1
-      let column = model.isBoardTurned ? last - square.column : square.column
-      let row = model.isBoardTurned ? last - square.row : square.row
       return Spot(
-        center: CGPoint(
-          x: gridFrame.minX + (CGFloat(column) + 0.5) * cell, y: gridFrame.minY + (CGFloat(row) + 0.5) * cell),
-        size: cell * BoardView.tileScale, angle: model.isBoardTurned ? 180 : 0)
+        center: center(of: square, isTurned: model.isBoardTurned),
+        size: gridFrame.width / CGFloat(Board.size) * BoardView.tileScale,
+        angle: model.isBoardTurned ? 180 : 0)
     }
     let frame = rackFrames[player] ?? .zero
     let rack = model.rack(of: player)
     let isTurned = model.tilesFaceAway(from: player)
     let offset = RackLayout(tileSize: frame.height)
       .offset(ofTile: rack.firstIndex { $0.id == tile.id } ?? 0, count: rack.count)
+    // A selected tile sits a little higher.
+    let rise = model.selectedTile == tile.id ? frame.height * RackLayout.selectedRise : 0
     return Spot(
-      center: CGPoint(x: frame.midX + (isTurned ? -offset : offset), y: frame.midY), size: frame.height,
-      angle: isTurned ? 180 : 0)
+      center: CGPoint(
+        x: frame.midX + (isTurned ? -offset : offset), y: frame.midY + (isTurned ? rise : -rise)),
+      size: frame.height, angle: isTurned ? 180 : 0)
+  }
+
+  private func center(of square: Square, isTurned: Bool) -> CGPoint {
+    let cell = gridFrame.width / CGFloat(Board.size)
+    let last = Board.size - 1
+    let column = isTurned ? last - square.column : square.column
+    let row = isTurned ? last - square.row : square.row
+    return CGPoint(
+      x: gridFrame.minX + (CGFloat(column) + 0.5) * cell, y: gridFrame.minY + (CGFloat(row) + 0.5) * cell)
+  }
+
+  /// The unplayed tile on the board closest to a touch. Squares are smaller than a fingertip on an iPhone, so
+  /// a near miss counts too.
+  func pendingTile(near point: CGPoint, model: GameModel) -> Tile? {
+    // With a tile selected, touching a free square is meant for that square.
+    if model.selectedTile != nil, let square = square(at: point, isTurned: model.isBoardTurned),
+      model.isFree(square)
+    {
+      return nil
+    }
+    let reach = max(26, gridFrame.width / CGFloat(Board.size) * 0.75)
+    func distance(_ placement: Placement) -> CGFloat {
+      let center = center(of: placement.square, isTurned: model.isBoardTurned)
+      return hypot(center.x - point.x, center.y - point.y)
+    }
+    return model.pending.filter { distance($0) <= reach }.min { distance($0) < distance($1) }?.tile
   }
 
   /// Like `square(at:)`, but a little way off the board still counts as its edge.
@@ -153,46 +188,5 @@ final class DragModel {
     let middle = model.tilesFaceAway(from: player) ? frame.midX - position.x : position.x - frame.midX
     let index = max(0, Int((middle / slot + CGFloat(others.count) / 2).rounded()))
     return others.indices.contains(index) ? others[index].id : nil
-  }
-}
-
-extension View {
-  /// Lets a player drag one of their tiles around the table.
-  func draggableTile(_ tile: Tile, of player: Int, isEnabled: Bool) -> some View {
-    modifier(DraggableTile(tile: tile, player: player, isEnabled: isEnabled))
-  }
-
-}
-
-private struct DraggableTile: ViewModifier {
-  @Environment(DragModel.self) private var drag
-  @Environment(GameModel.self) private var model
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var source = UUID()
-  /// Unlike `onEnded`, this also resets when the system interrupts the drag.
-  @GestureState private var isDragging = false
-
-  let tile: Tile
-  let player: Int
-  let isEnabled: Bool
-
-  func body(content: Content) -> some View {
-    content
-      .opacity(drag.tile?.id == tile.id ? 0.001 : 1)
-      .gesture(
-        DragGesture(minimumDistance: 3, coordinateSpace: DragModel.space)
-          .updating($isDragging) { _, isDragging, _ in isDragging = true }
-          .onChanged { drag.move(tile, of: player, from: source, to: $0.location, model: model) }
-          .onEnded { _ in
-            drag.drop(from: source, model: model, isAnimated: !reduceMotion)
-          },
-        isEnabled: isEnabled
-      )
-      .onChange(of: isDragging) {
-        guard !isDragging else { return }
-        // After a normal end the tile has already been dropped, and this does nothing.
-        Task { drag.cancel(from: source, model: model, isAnimated: !reduceMotion) }
-      }
-      .onDisappear { drag.cancel(from: source, model: model, isAnimated: false) }
   }
 }

@@ -37,12 +37,9 @@ struct BoardView: View {
     return ZStack(alignment: .topLeading) {
       Color.clear
         .contentShape(.rect)
-        .gesture(
-          SpatialTapGesture(coordinateSpace: DragModel.space).onEnded { tap in
-            if let square = drag.square(at: tap.location, isTurned: model.isBoardTurned) {
-              withAnimation(.snappy(duration: 0.22)) { model.tapSquare(square) }
-            }
-          }
+        .tileTouches(
+          of: model.game.current, canDrag: model.canAct(model.game.current) && model.prompt == nil,
+          tile: { drag.pendingTile(near: $0, model: model) }, tap: tap
         )
         .accessibilityHidden(true)
 
@@ -65,13 +62,10 @@ struct BoardView: View {
 
       ForEach(model.pending, id: \.tile.id) { placement in
         TileView(tile: placement.tile, size: cell * Self.tileScale, highlight: .pending)
-          .contentShape(.rect)
-          .onTapGesture {
-            withAnimation(.snappy(duration: 0.22)) { model.tapSquare(placement.square) }
-          }
-          .draggableTile(
-            placement.tile, of: model.game.current, isEnabled: model.prompt == nil
-          )
+          .opacity(drag.tile?.id == placement.tile.id ? 0 : 1)
+          // Touches go through to the board, which finds the nearest tile.
+          .allowsHitTesting(false)
+          .accessibilityAction { model.tapSquare(placement.square) }
           .position(center(of: placement.square, cell: cell))
           .transition(.scale(scale: 1.3).combined(with: .opacity))
           .accessibilityLabel("\(placement.square.name), \(placement.tile.spokenName), not played yet")
@@ -83,6 +77,14 @@ struct BoardView: View {
     .accessibilityLabel("Board")
     .accessibilityIdentifier("board")
     .overlay { if model.selectedTile != nil { accessibleSquares(cell: cell) } }
+  }
+
+  private func tap(at point: CGPoint) {
+    if let tile = drag.pendingTile(near: point, model: model), let square = model.square(of: tile.id) {
+      model.tapSquare(square)
+    } else if let square = drag.square(at: point, isTurned: model.isBoardTurned) {
+      model.tapSquare(square)
+    }
   }
 
   /// The suggested tiles. Taps go through to the board, which places them.

@@ -133,7 +133,6 @@ final class GameModel {
     } else {
       selectedTile = selectedTile == id ? nil : id
     }
-    feedback.play(.lift)
   }
 
   func tapSquare(_ square: Square) {
@@ -177,7 +176,6 @@ final class GameModel {
 
   func recall(at square: Square) {
     pending.removeAll { $0.square == square }
-    feedback.play(.lift)
     updatePreview()
   }
 

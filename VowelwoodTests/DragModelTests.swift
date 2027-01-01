@@ -13,7 +13,9 @@ struct DragModelTests {
   init() throws {
     let settings = GameSettings(defaults: try #require(UserDefaults(suiteName: UUID().uuidString)))
     settings.playsSounds = false
-    model = GameModel(settings: settings, game: Game(setup: GameSetup()))
+    // Without blanks, which would ask for a letter.
+    let tiles = Tile.fullSet.filter { !$0.isBlank }.shuffled()
+    model = GameModel(settings: settings, game: Game(setup: GameSetup(), bag: tiles))
     drag.gridFrame = CGRect(x: 50, y: 200, width: 300, height: 300)
     drag.rackFrames[0] = CGRect(x: 50, y: 700, width: 300, height: 44)
   }
@@ -21,7 +23,9 @@ struct DragModelTests {
   private var tile: Tile { model.rack(of: 0)[0] }
 
   private func move(_ tile: Tile, x: CGFloat, y: CGFloat, finger: UUID? = nil) {
-    drag.move(tile, of: 0, from: finger ?? self.finger, to: CGPoint(x: x, y: y), model: model)
+    drag.move(
+      tile, of: 0, from: finger ?? self.finger, startedAt: CGPoint(x: x, y: y - 50),
+      to: CGPoint(x: x, y: y), model: model)
   }
 
   @Test func tileStaysUnderTheFinger() {
@@ -88,5 +92,29 @@ struct DragModelTests {
     move(tile, x: 90, y: 90, finger: UUID())
     #expect(!drag.isSettling)
     #expect(drag.tile == tile)
+  }
+
+  @Test func touchingLiftsTheTileInPlace() {
+    let point = CGPoint(x: 70, y: 715)
+    drag.move(tile, of: 0, from: finger, startedAt: point, to: point, model: model)
+    #expect(drag.tile == tile)
+    #expect(!drag.hasMoved)
+  }
+
+  @Test func playedTilesAreEasyToGrab() {
+    // Squares are 20 points wide here. These tiles are on neighboring squares.
+    let first = model.rack(of: 0)[0]
+    let second = model.rack(of: 0)[1]
+    model.place(first.id, on: Square(row: 7, column: 7))
+    model.place(second.id, on: Square(row: 7, column: 8))
+
+    #expect(drag.pendingTile(near: CGPoint(x: 200, y: 370), model: model)?.id == first.id)
+    #expect(drag.pendingTile(near: CGPoint(x: 180, y: 350), model: model)?.id == first.id)
+    #expect(drag.pendingTile(near: CGPoint(x: 212, y: 365), model: model)?.id == second.id)
+    #expect(drag.pendingTile(near: CGPoint(x: 200, y: 390), model: model) == nil)
+
+    // With a tile selected, free squares next to them can still be tapped.
+    model.tapRackTile(model.rack(of: 0)[0].id, of: 0)
+    #expect(drag.pendingTile(near: CGPoint(x: 180, y: 350), model: model) == nil)
   }
 }
