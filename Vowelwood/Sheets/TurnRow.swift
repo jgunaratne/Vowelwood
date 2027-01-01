@@ -8,15 +8,13 @@ struct TurnRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      Circle().fill(Theme.color(of: turn.player, in: model.game)).frame(width: 9, height: 9)
-        .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
         Text(title).fontWeight(.semibold)
         Text(detail).font(.caption).foregroundStyle(.white.opacity(0.7))
       }
       Spacer()
       if turn.points > 0 {
-        Text("+\(turn.points)").fontWeight(.semibold).monospacedDigit().foregroundStyle(Theme.gold)
+        Text("+\(turn.points)").fontWeight(.semibold).monospacedDigit()
       }
     }
     .accessibilityElement(children: .combine)

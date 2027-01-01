@@ -26,7 +26,7 @@ The app is grouped by feature:
   `HintModel` looks for suggestions, and `GameStore` saves the game.
 - `Vowelwood/Table`, `Board`, `Players`, `Sheets`, `Settings`, `Design`: the views.
 
-Liquid Glass is only used for controls. The board, tiles, racks and scores are solid.
+Liquid Glass is only used for controls. Color belongs to the board and its tiles; everything else is neutral.
 
 ## Test
 

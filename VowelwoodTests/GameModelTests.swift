@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 import VowelwoodCore
 
@@ -124,5 +125,50 @@ struct GameModelTests {
     settings.dictionary = .apple
     model.dictionaryChanged()
     #expect(!model.canPlay)
+  }
+
+  @Test func tilesCanRestOnTheTable() throws {
+    let model = makeModel("PAWEJUO")
+    let tile = model.rack(of: 0)[0]
+    model.putDown(tile.id, at: UnitPoint(x: 0.5, y: 0.2), of: 0)
+    #expect(model.rack(of: 0).count == 6)
+    #expect(model.loose.map(\.id) == [tile.id])
+
+    model.place(tile.id, on: Board.center)
+    #expect(model.loose.isEmpty)
+    #expect(model.pending.count == 1)
+
+    model.putDown(tile.id, at: .center, of: 0)
+    #expect(model.pending.isEmpty)
+    model.recallAll()
+    #expect(model.rack(of: 0).count == 7)
+  }
+
+  @Test func waitingPlayerKeepsTilesOnTheTable() {
+    let model = makeModel("PAWEJUO")
+    model.putDown(model.rack(of: 1)[0].id, at: .top, of: 1)
+    model.putDown(model.rack(of: 0)[0].id, at: .bottom, of: 0)
+    model.confirmPass()
+    #expect(model.loose.map(\.player) == [1])
+  }
+
+  @Test func newPlayersChooseWhatToPlay() {
+    #expect(GameModel(settings: settings).sheet == .newGame)
+    #expect(GameSetup.suggested(for: .phone).mode == .computer)
+    #expect(!GameSetup.suggested(for: .phone).isTabletop)
+    #expect(GameSetup.suggested(for: .pad).isTabletop)
+  }
+
+  @Test func tilesTurnWithTheBoard() {
+    let oneRack = makeModel("PAWEJUO") { $0.mode = .computer }
+    #expect(!oneRack.tilesFaceAway(from: 0))
+    oneRack.isBoardTurned = true
+    #expect(oneRack.tilesFaceAway(from: 0))
+
+    // Across a table, each rack keeps facing its own player.
+    let tabletop = makeModel("PAWEJUO")
+    tabletop.isBoardTurned = true
+    #expect(!tabletop.tilesFaceAway(from: 0))
+    #expect(tabletop.tilesFaceAway(from: 1))
   }
 }

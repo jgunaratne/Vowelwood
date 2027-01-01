@@ -60,7 +60,7 @@ struct TileView: View {
     case .none: EmptyView()
     case .pending, .selected:
       RoundedRectangle(cornerRadius: radius, style: .continuous)
-        .strokeBorder(Theme.action, lineWidth: max(1.5, size * 0.06))
+        .strokeBorder(Theme.activeTile, lineWidth: max(1.5, size * 0.06))
     case .lastMove:
       RoundedRectangle(cornerRadius: radius, style: .continuous)
         .strokeBorder(Theme.lastMove, lineWidth: max(1.5, size * 0.055))

@@ -4,17 +4,16 @@ import SwiftUI
 struct TableBackground: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// Deeper shades of the board's premium squares, so white text stays readable.
-  private static let tripleLetter = Color(red: 0.07, green: 0.24, blue: 0.42)
-  private static let doubleLetter = Color(red: 0.19, green: 0.41, blue: 0.54)
-  private static let tripleWord = Color(red: 0.49, green: 0.12, blue: 0.13)
-  private static let doubleWord = Color(red: 0.53, green: 0.28, blue: 0.30)
-  private static let night = Color(red: 0.05, green: 0.13, blue: 0.24)
+  /// Dark slate with a hint of the board's blues and reds.
+  private static let slate = Color(red: 0.085, green: 0.105, blue: 0.130)
+  private static let blue = Color(red: 0.095, green: 0.145, blue: 0.190)
+  private static let paleBlue = Color(red: 0.125, green: 0.165, blue: 0.200)
+  private static let rose = Color(red: 0.165, green: 0.130, blue: 0.145)
 
   private static let colors: [Color] = [
-    night, tripleLetter, doubleLetter,
-    tripleLetter, doubleLetter, doubleWord,
-    doubleWord, tripleWord, night,
+    slate, blue, paleBlue,
+    blue, paleBlue, slate,
+    rose, slate, blue,
   ]
 
   var body: some View {

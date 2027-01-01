@@ -12,8 +12,8 @@ struct StatusLine: View {
     HStack(spacing: 6) {
       switch status.tone {
       case .normal: EmptyView()
-      case .good: Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
-      case .problem: Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Theme.problem)
+      case .good: Image(systemName: "checkmark.circle.fill")
+      case .problem: Image(systemName: "exclamationmark.circle.fill")
       }
       Text(status.text)
         .lineLimit(isCompact ? 1 : 2)

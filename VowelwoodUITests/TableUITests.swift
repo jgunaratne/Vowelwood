@@ -171,6 +171,37 @@ final class TableUITests: XCTestCase {
   }
 
   @MainActor
+  func testTilesRestBesideTheBoard() {
+    launch("-sample computer")
+    drag("P, 3 points", in: "rack-0", to: square(3, -2, lift: 34))
+    let rack = app.descendants(matching: .any)["rack-0"].firstMatch
+    XCTAssertFalse(rack.buttons["P, 3 points"].exists)
+    snapshot("loose")
+    let loose = app.buttons["P, 3 points"].firstMatch
+    XCTAssertTrue(loose.exists)
+    loose.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+      forDuration: 0.05, thenDragTo: square(7, 7, lift: 34), withVelocity: .slow,
+      thenHoldForDuration: 0.2)
+    expectText("H8, P, 3 points, not played yet")
+  }
+
+  @MainActor
+  func testTilesFollowATurnedBoard() {
+    launch("-sample computer -turns 4")
+    app.buttons["More"].firstMatch.tap()
+    app.buttons["Turn Board"].firstMatch.tap()
+    Thread.sleep(forTimeInterval: 1)
+    let tile = app.descendants(matching: .any)["rack-0"].firstMatch.buttons.firstMatch
+    tile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+      forDuration: 0.05, thenDragTo: square(14, 0, lift: -34), withVelocity: .slow,
+      thenHoldForDuration: 0.2)
+    // The top right of a turned board is the left end of its last row.
+    expectText("A15, ")
+    expectText("not played yet")
+    snapshot("turned")
+  }
+
+  @MainActor
   func testScreens() {
     for (name, arguments) in [
       ("midgame-tabletop", "-sample tabletop -turns 16"),

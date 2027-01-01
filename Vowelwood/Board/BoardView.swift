@@ -66,7 +66,9 @@ struct BoardView: View {
           .onTapGesture {
             withAnimation(.snappy(duration: 0.22)) { model.tapSquare(placement.square) }
           }
-          .draggableTile(placement.tile, drag: drag, model: model, isEnabled: model.prompt == nil)
+          .draggableTile(
+            placement.tile, of: model.game.current, drag: drag, model: model, isEnabled: model.prompt == nil
+          )
           .position(center(of: placement.square, cell: cell))
           .transition(.scale(scale: 1.3).combined(with: .opacity))
           .accessibilityLabel("\(placement.square.name), \(placement.tile.spokenName), not played yet")
@@ -88,7 +90,8 @@ struct BoardView: View {
           .opacity(0.72)
           .overlay {
             RoundedRectangle(cornerRadius: cell * 0.16, style: .continuous)
-              .strokeBorder(Theme.action, style: StrokeStyle(lineWidth: max(1.5, cell * 0.06), dash: [4, 3]))
+              .strokeBorder(
+                Theme.activeTile, style: StrokeStyle(lineWidth: max(1.5, cell * 0.06), dash: [4, 3]))
           }
           .position(center(of: placement.square, cell: cell))
           .transition(.opacity)
@@ -135,8 +138,8 @@ private struct HoverSquare: View {
   var body: some View {
     if let square = drag.hoverSquare {
       RoundedRectangle(cornerRadius: cell * 0.16, style: .continuous)
-        .fill(Theme.accent.opacity(0.45))
-        .strokeBorder(Theme.action, lineWidth: 2)
+        .fill(Theme.activeTile.opacity(0.45))
+        .strokeBorder(Theme.activeTile, lineWidth: 2)
         .frame(width: cell, height: cell)
         .position(
           x: (CGFloat(square.column) + 0.5) * cell, y: (CGFloat(square.row) + 0.5) * cell)

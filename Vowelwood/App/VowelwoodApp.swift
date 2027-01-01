@@ -1,4 +1,5 @@
 import SwiftUI
+import VowelwoodCore
 
 @main
 struct VowelwoodApp: App {
@@ -24,6 +25,8 @@ struct VowelwoodApp: App {
     #if DEBUG
       if let sample = SampleGames.modelFromLaunchArguments(settings: settings) { return sample }
     #endif
-    return GameModel(settings: settings, store: GameStore())
+    return GameModel(
+      settings: settings, store: GameStore(),
+      suggestedSetup: .suggested(for: UIDevice.current.userInterfaceIdiom))
   }
 }

@@ -12,10 +12,6 @@ struct ScoreCard: View {
     let game = model.game
     let isCurrent = game.current == player && !game.isOver
     HStack(spacing: isCompact ? 8 : 12) {
-      Circle()
-        .fill(Theme.color(of: player, in: game))
-        .frame(width: 9, height: 9)
-        .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 1) {
         Text(game.players[player].name)
           .font(.subheadline.weight(.semibold))
@@ -32,7 +28,7 @@ struct ScoreCard: View {
         .monospacedDigit()
         .lineLimit(1)
         .fixedSize()
-        .foregroundStyle(isCurrent ? Theme.gold : .white.opacity(0.9))
+        .foregroundStyle(.white.opacity(isCurrent ? 1 : 0.8))
         .contentTransition(.numericText(value: Double(game.players[player].score)))
         .animation(.snappy, value: game.players[player].score)
     }

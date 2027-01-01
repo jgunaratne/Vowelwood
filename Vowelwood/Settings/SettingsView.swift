@@ -8,8 +8,8 @@ struct SettingsView: View {
     @Bindable var settings = settings
     Form {
       Section {
-        Toggle("Sounds", isOn: $settings.playsSounds).tint(Theme.accent)
-        Toggle("Hint Button", isOn: $settings.showsHintButton).tint(Theme.accent)
+        Toggle("Sounds", isOn: $settings.playsSounds).tint(Theme.switchOn)
+        Toggle("Hint Button", isOn: $settings.showsHintButton).tint(Theme.switchOn)
       } footer: {
         Text("A hint shows a word you can play as see-through tiles on the board.")
       }
@@ -26,8 +26,8 @@ struct SettingsView: View {
         Text(settings.dictionary.summary)
       }
       Section {
-        Toggle("Hide Waiting Player’s Tiles", isOn: $settings.hidesWaitingRack).tint(Theme.accent)
-        Toggle("Turn Board Each Turn", isOn: $settings.turnsBoard).tint(Theme.accent)
+        Toggle("Hide Waiting Player’s Tiles", isOn: $settings.hidesWaitingRack).tint(Theme.switchOn)
+        Toggle("Turn Board Each Turn", isOn: $settings.turnsBoard).tint(Theme.switchOn)
       } header: {
         Text("Face to Face")
       } footer: {

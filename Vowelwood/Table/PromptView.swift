@@ -92,8 +92,9 @@ private struct PromptButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .fontWeight(.semibold)
+      .foregroundStyle(isProminent ? Theme.ink : .white)
       .frame(maxWidth: .infinity, minHeight: 48)
-      .background(isProminent ? Theme.action : .white.opacity(0.14), in: .capsule)
+      .background(.white.opacity(isProminent ? 0.94 : 0.14), in: .capsule)
       .contentShape(.capsule)
       .opacity(configuration.isPressed ? 0.7 : 1)
   }

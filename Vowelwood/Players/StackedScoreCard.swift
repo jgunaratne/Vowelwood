@@ -10,8 +10,6 @@ struct StackedScoreCard: View {
     let isCurrent = model.game.current == player && !model.game.isOver
     VStack(spacing: 2) {
       HStack(spacing: 6) {
-        Circle().fill(Theme.color(of: player, in: model.game)).frame(width: 8, height: 8)
-          .accessibilityHidden(true)
         Text(model.game.players[player].name)
           .font(.footnote.weight(.semibold))
           .lineLimit(1)
@@ -21,7 +19,7 @@ struct StackedScoreCard: View {
       Text("\(model.game.players[player].score)")
         .font(.system(.title3, design: .rounded, weight: .bold))
         .monospacedDigit()
-        .foregroundStyle(isCurrent ? Theme.gold : .white.opacity(0.9))
+        .foregroundStyle(.white.opacity(isCurrent ? 1 : 0.8))
     }
     .foregroundStyle(.white)
     .frame(maxWidth: .infinity)

@@ -9,8 +9,8 @@ struct NewGameView: View {
     Form {
       Section("Game Mode") {
         Picker("Game Mode", selection: $setup.mode) {
-          Text("Pass & Play").tag(GameSetup.Mode.passAndPlay)
           Text("vs. Computer").tag(GameSetup.Mode.computer)
+          Text("Pass & Play").tag(GameSetup.Mode.passAndPlay)
         }
         .pickerStyle(.segmented)
         .labelsHidden()
@@ -37,8 +37,6 @@ struct NewGameView: View {
           .labelsHidden()
           ForEach(0..<setup.playerCount, id: \.self) { index in
             HStack(spacing: 12) {
-              Circle().fill(Theme.players[index]).frame(width: 12, height: 12)
-                .accessibilityHidden(true)
               TextField("Player \(index + 1)", text: $setup.names[index])
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
@@ -66,9 +64,9 @@ struct NewGameView: View {
 
       Section {
         if setup.mode == .passAndPlay, setup.playerCount == 2 {
-          Toggle("Face to Face", isOn: $setup.isTabletop).tint(Theme.accent)
+          Toggle("Face to Face", isOn: $setup.isTabletop).tint(Theme.switchOn)
         }
-        Toggle("Strict English Dictionary", isOn: $setup.isStrict).tint(Theme.accent)
+        Toggle("Strict English Dictionary", isOn: $setup.isStrict).tint(Theme.switchOn)
       } header: {
         Text("Rules")
       } footer: {
@@ -90,8 +88,7 @@ struct NewGameView: View {
           .fontWeight(.semibold)
           .frame(maxWidth: .infinity, minHeight: 34)
       }
-      .buttonStyle(.glassProminent)
-      .tint(Theme.action)
+      .primaryButton()
       .controlSize(.large)
       .padding(.horizontal, 20)
       .padding(.bottom, 12)

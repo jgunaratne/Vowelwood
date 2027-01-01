@@ -7,6 +7,8 @@ struct RackView: View {
   @Environment(DragModel.self) private var drag
   @Environment(GameSettings.self) private var settings
 
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
   let player: Int
   let tileSize: CGFloat
 
@@ -38,6 +40,9 @@ struct RackView: View {
         .strokeBorder(.white.opacity(isCurrent ? 0.18 : 0.08), lineWidth: 1)
     }
     .opacity(isCurrent || !model.usesTabletop || model.game.isOver ? 1 : 0.6)
+    // Face to face, the whole panel is already turned toward its player.
+    .rotationEffect(.degrees(!model.usesTabletop && model.isBoardTurned ? 180 : 0))
+    .animation(reduceMotion ? nil : .smooth(duration: 0.5), value: model.isBoardTurned)
     .accessibilityElement(children: .contain)
     .accessibilityLabel("\(model.game.players[player].name)’s tiles")
     .accessibilityIdentifier("rack-\(player)")
@@ -58,10 +63,10 @@ struct RackView: View {
       .buttonStyle(TilePressStyle())
       .offset(y: isSelected ? -tileSize * 0.14 : 0)
       .draggableTile(
-        tile, drag: drag, model: model,
-        isEnabled: model.canAct(player) && model.swapSelection == nil && model.prompt == nil
+        tile, of: player, drag: drag, model: model,
+        isEnabled: model.canArrange(player) && model.swapSelection == nil && model.prompt == nil
       )
-      .allowsHitTesting(model.canAct(player))
+      .allowsHitTesting(model.canArrange(player))
       .accessibilityAddTraits(isSelected ? .isSelected : [])
       .transition(.scale(scale: 0.6).combined(with: .opacity))
     }

@@ -12,7 +12,7 @@ struct BagButton: View {
     } label: {
       // A plain stack, because toolbars drop the title of a Label.
       HStack(spacing: 6) {
-        Image(systemName: "bag.fill").foregroundStyle(Theme.gold)
+        Image(systemName: "bag.fill")
         Text("\(count)").fontWeight(.semibold).monospacedDigit()
       }
     }

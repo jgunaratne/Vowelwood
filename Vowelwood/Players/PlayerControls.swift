@@ -35,7 +35,7 @@ struct PlayerControls: View {
         model.shuffleRack(of: player)
       }
       icon(
-        "recall", "Take tiles back", "arrow.uturn.backward", isEnabled: canAct && !model.pending.isEmpty
+        "recall", "Take tiles back", "arrow.uturn.backward", isEnabled: canAct && model.hasTilesOut
       ) {
         model.recallAll()
       }
@@ -61,8 +61,7 @@ struct PlayerControls: View {
         .fontWeight(.semibold)
         .frame(minHeight: 30)
     }
-    .buttonStyle(.glassProminent)
-    .tint(Theme.action)
+    .primaryButton()
     .disabled(!canAct || !model.canPlay)
     .accessibilityIdentifier("play-\(player)")
   }
@@ -84,8 +83,7 @@ struct PlayerControls: View {
         .monospacedDigit()
         .frame(minHeight: 30)
     }
-    .buttonStyle(.glassProminent)
-    .tint(Theme.action)
+    .primaryButton()
     .disabled(count == 0)
   }
 

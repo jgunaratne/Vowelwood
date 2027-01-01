@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import VowelwoodCore
 
 /// What the table shows and what players can do on it.
@@ -28,6 +29,8 @@ final class GameModel {
   private(set) var game: Game
   /// Tiles on the board that haven't been played yet.
   private(set) var pending: [Placement] = []
+  /// Tiles put down next to the board.
+  private(set) var loose: [LooseTile] = []
   private(set) var preview = Preview.none
   private(set) var selectedTile: Int?
   /// The tiles picked to swap, or nil when not swapping.
@@ -50,9 +53,10 @@ final class GameModel {
   private let computerPause: Duration
   private var computerTask: Task<Void, Never>?
 
-  /// Continues `game`, or else the saved one, or else starts a new one.
+  /// Continues `game`, or else the saved one, or else asks what to play.
   init(
-    settings: GameSettings, store: GameStore? = nil, game: Game? = nil, words: WordList = .shared,
+    settings: GameSettings, store: GameStore? = nil, game: Game? = nil,
+    suggestedSetup: GameSetup = GameSetup(), words: WordList = .shared,
     computerPause: Duration = .seconds(1.2)
   ) {
     self.settings = settings
@@ -63,8 +67,12 @@ final class GameModel {
     feedback = Feedback(settings: settings)
     appleDictionary = AppleDictionary(words: words)
     let unfinished = game ?? store?.load()
-    self.game = unfinished ?? Game(setup: GameSetup())
-    if unfinished != nil { beginTurn() }
+    self.game = unfinished ?? Game(setup: suggestedSetup)
+    if unfinished == nil {
+      sheet = .newGame
+    } else {
+      beginTurn()
+    }
   }
 
   // MARK: - Who sits where
@@ -82,15 +90,26 @@ final class GameModel {
   /// The player at the top of the screen reads everything upside down.
   func isAcross(_ player: Int) -> Bool { usesTabletop && player == 1 }
 
+  /// True if a player's tiles are upside down on the screen: across the table, or when everyone plays from
+  /// one rack and the board is turned.
+  func tilesFaceAway(from player: Int) -> Bool {
+    usesTabletop ? isAcross(player) : isBoardTurned
+  }
+
   var promptIsAcross: Bool { isAcross(game.current) }
 
   func canAct(_ player: Int) -> Bool {
     player == game.current && !game.isOver && !currentPlayer.isComputer && prompt != .handOver
   }
 
-  /// The player's rack without the tiles they've put on the board.
+  /// Players can sort their own tiles while they wait, if they can reach them.
+  func canArrange(_ player: Int) -> Bool {
+    canAct(player) || (usesTabletop && !game.isOver && prompt == nil)
+  }
+
+  /// The player's rack without the tiles they've put on the board or the table.
   func rack(of player: Int) -> [Tile] {
-    let placed = Set(pending.map(\.tile.id))
+    let placed = Set(pending.map(\.tile.id) + loose.map(\.id))
     return game.players[player].rack.filter { !placed.contains($0.id) }
   }
 
@@ -138,6 +157,7 @@ final class GameModel {
       }
       pending.append(Placement(square: square, tile: tile))
     }
+    loose.removeAll { $0.id == id }
     feedback.play(.place)
     updatePreview()
   }
@@ -147,6 +167,7 @@ final class GameModel {
       var tile = currentPlayer.rack.first(where: { $0.id == id })
     else { return }
     tile.letter = letter
+    loose.removeAll { $0.id == id }
     pending.append(Placement(square: square, tile: tile))
     prompt = nil
     feedback.play(.place)
@@ -160,18 +181,39 @@ final class GameModel {
   }
 
   func recallAll() {
-    guard !pending.isEmpty else { return }
+    guard hasTilesOut else { return }
     pending = []
+    loose.removeAll { $0.player == game.current }
     feedback.play(.lift)
     updatePreview()
   }
 
-  /// Returns a tile to the rack or moves it within the rack.
-  func dropInRack(_ id: Int, before target: Int?, of player: Int) {
+  /// True if the current player has tiles on the board or the table to take back.
+  var hasTilesOut: Bool {
+    !pending.isEmpty || loose.contains { $0.player == game.current }
+  }
+
+  /// Leaves a tile on the table, wherever there's room.
+  func putDown(_ id: Int, at position: UnitPoint, of player: Int) {
+    guard canArrange(player), let tile = game.players[player].rack.first(where: { $0.id == id }) else {
+      return
+    }
+    takeUp(id)
+    loose.append(LooseTile(tile: tile, player: player, position: position))
+    feedback.play(.place)
+  }
+
+  private func takeUp(_ id: Int) {
+    loose.removeAll { $0.id == id }
     if let index = pending.firstIndex(where: { $0.tile.id == id }) {
       pending.remove(at: index)
       updatePreview()
     }
+  }
+
+  /// Returns a tile to the rack or moves it within the rack.
+  func dropInRack(_ id: Int, before target: Int?, of player: Int) {
+    takeUp(id)
     game.moveTile(id, before: target, in: player)
     feedback.play(.lift)
     save()
@@ -194,6 +236,7 @@ final class GameModel {
   }
 
   private func place(_ hint: Hint) {
+    recallAll()
     pending = hint.placements
     hints.clear()
     feedback.play(.place)
@@ -258,6 +301,7 @@ final class GameModel {
     isBoardTurned = false
     sheet = nil
     game = Game(setup: setup)
+    loose = []
     clearTable()
     save()
   }
@@ -305,6 +349,7 @@ final class GameModel {
   }
 
   private func finishTurn() {
+    loose.removeAll { $0.player == game.turns.last?.player }
     clearTable()
     save()
     beginTurn()

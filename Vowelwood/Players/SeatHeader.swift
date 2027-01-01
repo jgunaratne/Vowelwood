@@ -9,8 +9,6 @@ struct SeatHeader: View {
   var body: some View {
     let isCurrent = model.game.current == player && !model.game.isOver
     HStack(spacing: 8) {
-      Circle().fill(Theme.color(of: player, in: model.game)).frame(width: 8, height: 8)
-        .accessibilityHidden(true)
       Text(model.game.players[player].name)
         .font(.subheadline.weight(.semibold))
         .lineLimit(1)
@@ -21,7 +19,7 @@ struct SeatHeader: View {
         .font(.system(.title3, design: .rounded, weight: .bold))
         .monospacedDigit()
         .fixedSize()
-        .foregroundStyle(isCurrent ? Theme.gold : .white.opacity(0.9))
+        .foregroundStyle(.white.opacity(isCurrent ? 1 : 0.8))
         .contentTransition(.numericText(value: Double(model.game.players[player].score)))
     }
     .foregroundStyle(.white)

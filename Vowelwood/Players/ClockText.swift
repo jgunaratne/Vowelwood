@@ -13,7 +13,8 @@ struct ClockText: View {
         .monospacedDigit()
         .lineLimit(1)
         .fixedSize()
-        .foregroundStyle(seconds < 60 ? Theme.problem : .white.opacity(0.8))
+        .fontWeight(seconds < 60 ? .bold : .regular)
+        .foregroundStyle(.white.opacity(seconds < 60 ? 1 : 0.8))
     }
   }
 }

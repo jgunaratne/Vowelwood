@@ -4,7 +4,10 @@ struct RulesView: View {
   var body: some View {
     List {
       Section("Your Turn") {
-        rule("hand.draw", "Drag tiles to the board, or tap a tile and then a square.")
+        rule(
+          "hand.draw",
+          "Drag tiles to the board, or tap a tile and then a square. You can also leave tiles beside the board while you think."
+        )
         rule("star", "The first word covers the star. Every word after that must connect.")
         rule("arrow.uturn.backward", "Tap a tile you just placed to take it back.")
         rule("lightbulb", "Stuck? A hint shows a word you can play. Ask again for another one.")
@@ -33,7 +36,7 @@ struct RulesView: View {
     Label {
       Text(text)
     } icon: {
-      Image(systemName: symbol).foregroundStyle(Theme.accent)
+      Image(systemName: symbol).foregroundStyle(.white.opacity(0.75))
     }
   }
 }

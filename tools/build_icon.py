@@ -40,7 +40,7 @@ if __name__ == "__main__":
     layer(letter).save(ICON / "Assets/letter.png")
     icon = {
         "fill": {
-            "linear-gradient": ["srgb:0.30000,0.72000,0.48000,1.00000", "srgb:0.12000,0.42000,0.29000,1.00000"],
+            "linear-gradient": ["srgb:0.20000,0.28000,0.35000,1.00000", "srgb:0.07500,0.12500,0.16500,1.00000"],
             "orientation": {"start": {"x": 0.5, "y": 0}, "stop": {"x": 0.5, "y": 1}},
         },
         "groups": [group("letter", False), group("tile", True)],

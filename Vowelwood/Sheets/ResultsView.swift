@@ -17,8 +17,6 @@ struct ResultsView: View {
       Section {
         ForEach(model.game.standings, id: \.self) { player in
           HStack(spacing: 12) {
-            Circle().fill(Theme.color(of: player, in: model.game)).frame(width: 11, height: 11)
-              .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
               Text(model.game.players[player].name).fontWeight(.semibold)
               if let change = change(for: player) {
@@ -58,8 +56,7 @@ struct ResultsView: View {
         } label: {
           Text("Play Again").fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 34)
         }
-        .buttonStyle(.glassProminent)
-        .tint(Theme.action)
+        .primaryButton()
       }
       .controlSize(.large)
       .padding(.horizontal, 20)

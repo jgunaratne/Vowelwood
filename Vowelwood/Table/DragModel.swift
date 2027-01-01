@@ -11,21 +11,31 @@ final class DragModel {
   private(set) var tile: Tile?
   private(set) var position = CGPoint.zero
   private(set) var hoverSquare: Square?
-  private(set) var isAcross = false
+  /// How far the dragged tile is turned, in degrees.
+  private(set) var angle = 0.0
   @ObservationIgnored var gridFrame = CGRect.zero
   @ObservationIgnored var rackFrames: [Int: CGRect] = [:]
+  @ObservationIgnored var tableSize = CGSize.zero
+  @ObservationIgnored private var player = 0
 
   /// How far above the finger the tile floats, so it stays visible.
   private let lift: CGFloat = 34
 
-  func move(_ tile: Tile, to point: CGPoint, model: GameModel) {
+  func move(_ tile: Tile, of player: Int, to point: CGPoint, model: GameModel) {
+    let isUpsideDown = model.tilesFaceAway(from: player)
     if self.tile == nil {
       self.tile = tile
-      isAcross = model.isAcross(model.game.current)
+      self.player = player
       model.feedback.play(.lift)
     }
-    position = CGPoint(x: point.x, y: point.y + (isAcross ? lift : -lift))
-    let square = square(at: position, isTurned: model.isBoardTurned)
+    position = CGPoint(x: point.x, y: point.y + (isUpsideDown ? lift : -lift))
+
+    // Over the board, a tile turns the way it will lie there. Elsewhere it faces its player.
+    let turned = gridFrame.contains(position) ? model.isBoardTurned : isUpsideDown
+    let newAngle = turned ? 180.0 : 0
+    if newAngle != angle { angle = newAngle }
+
+    let square = model.canAct(player) ? square(at: position, isTurned: model.isBoardTurned) : nil
     let target = square.flatMap { model.isFree($0) ? $0 : nil }
     if target != hoverSquare { hoverSquare = target }
   }
@@ -33,11 +43,12 @@ final class DragModel {
   func drop(model: GameModel) {
     defer { cancel() }
     guard let tile else { return }
-    let player = model.game.current
     if let hoverSquare {
       model.place(tile.id, on: hoverSquare)
-    } else if let frame = rackFrames[player], frame.insetBy(dx: -30, dy: -40).contains(position) {
+    } else if let frame = rackFrames[player], frame.insetBy(dx: -24, dy: -20).contains(position) {
       model.dropInRack(tile.id, before: rackTarget(tile, in: frame, model: model), of: player)
+    } else if !gridFrame.contains(position), tableSize != .zero {
+      model.putDown(tile.id, at: positionOnTable, of: player)
     }
   }
 
@@ -56,23 +67,33 @@ final class DragModel {
       ? Square(row: last - row, column: last - column) : Square(row: row, column: column)
   }
 
+  /// The drop point, kept far enough from the edges to grab the tile again.
+  private var positionOnTable: UnitPoint {
+    let margin: CGFloat = 28
+    return UnitPoint(
+      x: min(max(position.x, margin), tableSize.width - margin) / tableSize.width,
+      y: min(max(position.y, margin), tableSize.height - margin) / tableSize.height)
+  }
+
   /// The tile that the dropped tile should go in front of.
   private func rackTarget(_ tile: Tile, in frame: CGRect, model: GameModel) -> Int? {
-    let others = model.rack(of: model.game.current).filter { $0.id != tile.id }
+    let others = model.rack(of: player).filter { $0.id != tile.id }
     let slot = frame.width / CGFloat(Rules.rackSize)
-    let middle = isAcross ? frame.midX - position.x : position.x - frame.midX
-    let index = Int((middle / slot + CGFloat(others.count) / 2).rounded())
-    return others.indices.contains(max(0, index)) ? others[max(0, index)].id : nil
+    let middle = model.tilesFaceAway(from: player) ? frame.midX - position.x : position.x - frame.midX
+    let index = max(0, Int((middle / slot + CGFloat(others.count) / 2).rounded()))
+    return others.indices.contains(index) ? others[index].id : nil
   }
 }
 
 extension View {
-  /// Lets the current player drag this tile around the table.
-  func draggableTile(_ tile: Tile, drag: DragModel, model: GameModel, isEnabled: Bool) -> some View {
+  /// Lets a player drag one of their tiles around the table.
+  func draggableTile(_ tile: Tile, of player: Int, drag: DragModel, model: GameModel, isEnabled: Bool)
+    -> some View
+  {
     opacity(drag.tile?.id == tile.id ? 0.001 : 1)
       .gesture(
         DragGesture(minimumDistance: 6, coordinateSpace: DragModel.space)
-          .onChanged { drag.move(tile, to: $0.location, model: model) }
+          .onChanged { drag.move(tile, of: player, to: $0.location, model: model) }
           .onEnded { _ in
             withAnimation(.snappy(duration: 0.22)) { drag.drop(model: model) }
           },
